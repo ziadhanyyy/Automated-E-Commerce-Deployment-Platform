@@ -1,0 +1,6 @@
+- name: Configure the app server
+  hosts: app_servers
+  become: true
+  roles:
+    - base
+    - k3s

@@ -106,11 +106,15 @@ resource "aws_instance" "app" {
   }
 }
 
-resource "aws_eip" "app" {
-  domain   = "vpc"
-  instance = aws_instance.app.id
-
-  tags = {
-    Name = "app"
+# The Elastic IP lives in ./eip so it survives destroying this stack.
+data "aws_eip" "app" {
+  filter {
+    name   = "tag:Name"
+    values = ["depi-app-ip"]
   }
+}
+
+resource "aws_eip_association" "app" {
+  allocation_id = data.aws_eip.app.id
+  instance_id   = aws_instance.app.id
 }

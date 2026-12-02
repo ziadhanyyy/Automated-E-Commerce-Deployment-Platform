@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: store
+resources:
+  - namespace.yaml
+  - mysql.yaml
+  - uploads-pvc.yaml
+  - backend.yaml
+  - catalog.yaml
+  - frontend.yaml
+  - pdb.yaml
+  - ingress.yaml
+# Replace DOCKERHUB_USER with your Docker Hub username.
+# Jenkins overrides newTag with the build number on every deploy.
+images:
+  - name: store-backend
+    newName: DOCKERHUB_USER/store-backend
+    newTag: latest
+  - name: store-catalog
+    newName: DOCKERHUB_USER/store-catalog
+    newTag: latest
+  - name: store-frontend
+    newName: DOCKERHUB_USER/store-frontend
+    newTag: latest

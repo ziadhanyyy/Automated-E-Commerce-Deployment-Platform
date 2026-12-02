@@ -1,6 +1,6 @@
 output "app_public_ip" {
   description = "Fixed public IP (Elastic IP) of app. The site is http://<this>/"
-  value       = aws_eip.app.public_ip
+  value       = data.aws_eip.app.public_ip
 }
 
 output "app_private_ip" {
