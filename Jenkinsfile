@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    tools {
-        nodejs 'NodeJS 20'
-    }
-
     stages {
         stage('Build frontend') {
             steps {
@@ -42,7 +38,7 @@ pipeline {
 
         stage('Build Docker images') {
             steps {
-                sh 'env -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH DOCKER_HOST=tcp://docker:2375 docker compose build'
+                sh 'docker compose build'
             }
         }
     }
