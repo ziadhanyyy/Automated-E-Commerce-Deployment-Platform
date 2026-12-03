@@ -16,6 +16,16 @@ the dump is loaded as root using the new secret.
 ## 2. Deploy / update manifests
 `k8s/apply.sh`  (needs images pushed to Docker Hub; set DOCKERHUB_USER in kustomization.yaml)
 
+## 3. Jenkins deploys (one-time setup)
+In Jenkins > Manage Jenkins > Credentials, add:
+- `dockerhub`: Username with password (your Docker Hub user and an access token)
+- `k3s-kubeconfig`: Secret file (the kubeconfig Ansible copied to `~/.kube/config` on tools)
+
+Then set `defaultValue: true` for the `DEPLOY` parameter in the Jenkinsfile. Each build
+pushes `DOCKERHUB_USER/store-<service>:<build number>` (and `:latest`), runs
+`kubectl set image`, waits for the rollouts and checks the site returns HTTP 200.
+Run `k8s/apply.sh` once before the first Jenkins deploy so the Deployments exist.
+
 ## Zero-downtime updates
 Deployments use 2 replicas, RollingUpdate (maxUnavailable 0, maxSurge 1), readiness
 probes on /health/ready, a 10 s preStop pause and PodDisruptionBudgets. A new version

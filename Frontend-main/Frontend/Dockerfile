@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Copy package.json & package-lock.json
 COPY package*.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund
 
 # Copy all source files
 COPY . .
