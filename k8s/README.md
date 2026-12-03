@@ -21,7 +21,7 @@ In Jenkins > Manage Jenkins > Credentials, add:
 - `dockerhub`: Username with password (your Docker Hub user and an access token)
 - `k3s-kubeconfig`: Secret file (the kubeconfig Ansible copied to `~/.kube/config` on tools)
 
-Then set `defaultValue: true` for the `DEPLOY` parameter in the Jenkinsfile. Each build
+`DEPLOY` is on by default. Each build
 pushes `DOCKERHUB_USER/store-<service>:<build number>` (and `:latest`), runs
 `kubectl set image`, waits for the rollouts and checks the site returns HTTP 200.
 Run `k8s/apply.sh` once before the first Jenkins deploy so the Deployments exist.

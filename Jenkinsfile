@@ -8,9 +8,8 @@ pipeline {
     }
 
     parameters {
-        // Turn this default to true once the app server, the k3s cluster and the
-        // Jenkins credentials 'dockerhub' and 'k3s-kubeconfig' exist (plan stages 4-6).
-        booleanParam(name: 'DEPLOY', defaultValue: false,
+        // Untick in "Build with Parameters" to build and test without deploying.
+        booleanParam(name: 'DEPLOY', defaultValue: true,
                      description: 'Push the images to Docker Hub and roll them out to the k3s cluster')
     }
 
