@@ -19,4 +19,6 @@ kubectl -n store rollout status statefulset/mysql --timeout=5m
 for d in backend catalog frontend; do
   kubectl -n store rollout status deployment/$d --timeout=5m
 done
+# Replace the seeded admin123 password with the one in store-secrets (generated if missing)
+scripts/set-admin-password.sh
 kubectl -n store get pods,svc,ingress

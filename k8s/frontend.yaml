@@ -31,9 +31,23 @@ spec:
       labels: {app: frontend}
     spec:
       terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: frontend
           image: store-frontend
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: tmp0
+              mountPath: /tmp
+            - name: tmp1
+              mountPath: /tmp/nginx
           ports:
             - name: http
               containerPort: 8080
@@ -53,3 +67,8 @@ spec:
           resources:
             requests: {cpu: 50m, memory: 32Mi}
             limits: {memory: 128Mi}
+      volumes:
+        - name: tmp0
+          emptyDir: {sizeLimit: 256Mi}
+        - name: tmp1
+          emptyDir: {sizeLimit: 256Mi}

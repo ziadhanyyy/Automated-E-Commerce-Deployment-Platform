@@ -54,6 +54,45 @@ pipeline {
             }
         }
 
+        stage('Test database schema') {
+            steps {
+                // Run database/init on a throwaway MySQL exactly as the cluster does on first
+                // start; fail if any script errors or any table it declares is missing.
+                sh '''
+                    set -e
+                    c="dbinit-$BUILD_TAG"
+                    docker rm -f "$c" >/dev/null 2>&1 || true
+                    docker create --name "$c" -e MYSQL_ROOT_PASSWORD=ci-only-throwaway \
+                        -e MYSQL_DATABASE=event_planner mysql:8.4 >/dev/null
+                    docker cp database/init/. "$c":/docker-entrypoint-initdb.d/
+                    docker start "$c" >/dev/null
+
+                    for i in $(seq 1 90); do
+                        docker logs "$c" 2>&1 | grep -q "MySQL init process done" && break
+                        if [ "$(docker inspect -f '{{.State.Running}}' "$c")" != true ]; then
+                            docker logs "$c" 2>&1 | grep -E "running /docker|ERROR" >&2
+                            echo "database/init failed." >&2
+                            exit 1
+                        fi
+                        sleep 2
+                    done
+                    until docker exec "$c" mysqladmin ping -uroot -pci-only-throwaway --silent 2>/dev/null; do sleep 1; done
+
+                    grep -ohiE "CREATE TABLE IF NOT EXISTS [a-z_]+" database/init/*.sql | awk '{print $6}' | sort -u > expected.txt
+                    docker exec "$c" mysql -uroot -pci-only-throwaway -N -e "SHOW TABLES" event_planner 2>/dev/null | sort > actual.txt
+                    missing=$(comm -23 expected.txt actual.txt)
+                    if [ -n "$missing" ]; then
+                        echo "Tables missing after database/init: $missing" >&2
+                        exit 1
+                    fi
+                    echo "database/init OK: $(wc -l < actual.txt) tables"
+                '''
+            }
+            post {
+                always { sh 'docker rm -f "dbinit-$BUILD_TAG" >/dev/null 2>&1 || true; rm -f expected.txt actual.txt' }
+            }
+        }
+
         stage('Build Docker images') {
             steps {
                 sh 'docker compose build backend catalog'
@@ -92,9 +131,11 @@ pipeline {
                                                   passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     sh '''
                         set -e
-                        for s in $SERVICES; do
-                            kubectl -n store set image "deployment/$s" "$s=$DOCKERHUB_USER/store-$s:$IMAGE_TAG"
-                        done
+                        # Apply every manifest with this build's images: manifest changes and new
+                        # images go out together in one rolling update. (Edits only the workspace copy.)
+                        sed -i -e "s#newName: [^/]*/store-#newName: $DOCKERHUB_USER/store-#" \
+                               -e "s#newTag: .*#newTag: '$IMAGE_TAG'#" k8s/kustomization.yaml
+                        kubectl apply -k k8s/
 
                         ok=1
                         for s in $SERVICES; do
@@ -127,14 +168,19 @@ pipeline {
                             echo "The frontend ingress has no address yet." >&2
                             exit 1
                         fi
-                        for i in $(seq 1 12); do
-                            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip/" || true)
-                            echo "http://$ip/ -> $code"
-                            [ "$code" = 200 ] && exit 0
-                            sleep 5
+                        # The site, the backend (and its database) and the catalog must all answer 200
+                        for path in / /api/health/ready /catalog-api/health/ready; do
+                            for i in $(seq 1 12); do
+                                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip$path" || true)
+                                [ "$code" = 200 ] && break
+                                sleep 5
+                            done
+                            echo "http://$ip$path -> $code"
+                            if [ "$code" != 200 ]; then
+                                echo "Smoke test failed for $path" >&2
+                                exit 1
+                            fi
                         done
-                        echo "The site did not return HTTP 200." >&2
-                        exit 1
                     '''
                 }
             }

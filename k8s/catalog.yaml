@@ -31,9 +31,18 @@ spec:
       labels: {app: catalog}
     spec:
       terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: catalog
           image: store-catalog   # real name and tag set in kustomization.yaml / by Jenkins
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           ports:
             - name: http
               containerPort: 8010
@@ -49,6 +58,8 @@ spec:
             - {name: UPLOAD_DIR, value: /app/uploads}
             - {name: ENVIRONMENT, value: production}
           volumeMounts:
+            - name: tmp0
+              mountPath: /tmp
             - name: uploads
               mountPath: /app/uploads
           startupProbe:
@@ -72,6 +83,8 @@ spec:
             requests: {cpu: 100m, memory: 160Mi}
             limits: {memory: 512Mi}
       volumes:
+        - name: tmp0
+          emptyDir: {sizeLimit: 256Mi}
         - name: uploads
           persistentVolumeClaim:
             claimName: uploads

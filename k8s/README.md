@@ -13,6 +13,13 @@ kubectl -n store create secret generic store-secrets \
 To restore old backups after a rebuild you do NOT need the old passwords:
 the dump is loaded as root using the new secret.
 
+## Admin login
+The SQL seed creates `admin` / `admin123`; `k8s/apply.sh` replaces it at once with a random
+password kept only in the Secret (`scripts/set-admin-password.sh`). Read it with:
+```
+kubectl -n store get secret store-secrets -o jsonpath='{.data.admin-password}' | base64 -d; echo
+```
+
 ## 2. Deploy / update manifests
 `k8s/apply.sh`  (needs images pushed to Docker Hub)
 

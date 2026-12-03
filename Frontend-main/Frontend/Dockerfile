@@ -20,6 +20,10 @@ RUN npx ng run EventPalnner-FrontEnd:build:production --output-path=dist/browser
 # ----------------------------
 FROM nginxinc/nginx-unprivileged:alpine
 
+# Pick up Alpine security fixes released after the base image was built
+USER root
+RUN apk upgrade --no-cache
+
 # Copy the built browser output
 COPY --from=build /app/dist/browser/browser /usr/share/nginx/html
 
@@ -31,7 +35,10 @@ RUN mkdir -p /tmp/nginx/client_temp \
     /tmp/nginx/proxy_temp \
     /tmp/nginx/fastcgi_temp \
     /tmp/nginx/uwsgi_temp \
-    /tmp/nginx/scgi_temp
+    /tmp/nginx/scgi_temp \
+ && chown -R 101:101 /tmp/nginx
+
+USER 101
 
 # OpenShift-safe port
 EXPOSE 8080

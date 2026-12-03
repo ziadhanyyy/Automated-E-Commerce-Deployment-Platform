@@ -5,10 +5,10 @@ uvicorn==0.55.0
 mysql-connector-python==26.10.0
 passlib[bcrypt]==1.9.6
 bcrypt==5.1.0
-python-jose==3.5.0
+PyJWT==2.15.1
 pydantic==2.14.4
 python-dotenv==1.0.0
-python-multipart==0.0.6
+python-multipart==0.0.34
 SQLAlchemy==2.1.9
 alembic==1.20.1
 reportlab==5.1.3

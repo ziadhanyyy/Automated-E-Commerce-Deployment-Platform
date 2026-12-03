@@ -31,9 +31,18 @@ spec:
       labels: {app: backend}
     spec:
       terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: backend
           image: store-backend   # real name and tag set in kustomization.yaml / by Jenkins
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           ports:
             - name: http
               containerPort: 8000
@@ -52,6 +61,8 @@ spec:
             - {name: APP_PORT, value: "8000"}
             - {name: ACCESS_TOKEN_EXPIRE_MINUTES, value: "30"}
           volumeMounts:
+            - name: tmp0
+              mountPath: /tmp
             - name: uploads
               mountPath: /app/uploads
           startupProbe:
@@ -75,6 +86,8 @@ spec:
             requests: {cpu: 100m, memory: 160Mi}
             limits: {memory: 512Mi}
       volumes:
+        - name: tmp0
+          emptyDir: {sizeLimit: 256Mi}
         - name: uploads
           persistentVolumeClaim:
             claimName: uploads
