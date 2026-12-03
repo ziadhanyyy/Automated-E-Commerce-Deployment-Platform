@@ -10,8 +10,7 @@ metadata:
   name: frontend
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    # Step 2 (after port 443 is open in the security group) adds store-https-redirect here.
-    traefik.ingress.kubernetes.io/router.middlewares: store-security-headers@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: store-https-redirect@kubernetescrd,store-security-headers@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:
@@ -33,7 +32,8 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: frontend-by-ip
-  # Step 2 adds the redirect: traefik.ingress.kubernetes.io/router.middlewares: store-to-canonical-host@kubernetescrd
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: store-to-canonical-host@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

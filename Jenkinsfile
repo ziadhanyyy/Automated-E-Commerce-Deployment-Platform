@@ -164,23 +164,30 @@ pipeline {
                     sh '''
                         set -e
                         ip=$(kubectl -n store get ingress frontend -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-                        if [ -z "$ip" ]; then
-                            echo "The frontend ingress has no address yet." >&2
+                        host=$(kubectl -n store get ingress frontend -o jsonpath='{.spec.tls[0].hosts[0]}')
+                        if [ -z "$ip" ] || [ -z "$host" ]; then
+                            echo "The frontend ingress has no address or TLS host yet." >&2
                             exit 1
                         fi
-                        # The site, the backend (and its database) and the catalog must all answer 200
+                        # Over HTTPS to the cluster, with full certificate checking (no -k):
+                        # the site, the backend (and its database) and the catalog must all answer 200.
                         for path in / /api/health/ready /catalog-api/health/ready; do
                             for i in $(seq 1 12); do
-                                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip$path" || true)
+                                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+                                       --resolve "$host:443:$ip" "https://$host$path" || true)
                                 [ "$code" = 200 ] && break
                                 sleep 5
                             done
-                            echo "http://$ip$path -> $code"
+                            echo "https://$host$path -> $code"
                             if [ "$code" != 200 ]; then
                                 echo "Smoke test failed for $path" >&2
                                 exit 1
                             fi
                         done
+                        # Plain HTTP must redirect to HTTPS.
+                        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$host:80:$ip" "http://$host/" || true)
+                        echo "http://$host/ -> $code"
+                        [ "$code" = 308 ] || { echo "HTTP does not redirect to HTTPS" >&2; exit 1; }
                     '''
                 }
             }
