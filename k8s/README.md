@@ -40,7 +40,7 @@ resolves to the IP written inside it, which is enough for a real Let's Encrypt c
   `letsencrypt-staging` / `letsencrypt-prod` issuers, then waits for the certificate.
 - The `frontend` ingress asks for the certificate (secret `store-tls`); cert-manager renews
   it ~30 days before it expires. Check: `kubectl -n store get certificate`
-- Plain HTTP and the bare IP redirect (308) to the HTTPS name. Port 443 must be open in the
+- Plain HTTP and the bare IP redirect (301) to the HTTPS name. Port 443 must be open in the
   app security group (Terraform rule `https`).
 - If the Elastic IP changes, put the new name in `k8s/ingress.yaml`.
 - Let's Encrypt allows 5 identical certificates per week: when rehearsing destroy/rebuild many

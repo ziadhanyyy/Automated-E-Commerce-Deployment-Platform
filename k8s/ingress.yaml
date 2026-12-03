@@ -1,7 +1,7 @@
 # Public entry through k3s's built-in Traefik, HTTPS only.
 #   https://51-21-89-244.sslip.io  -> the site (Let's Encrypt certificate from cert-manager, k8s/tls/)
-#   http://<same name>             -> 308 to https
-#   http(s)://51.21.89.244         -> 308 to https://51-21-89-244.sslip.io (old links keep working)
+#   http://<same name>             -> 301 to https
+#   http(s)://51.21.89.244         -> 301 to https://51-21-89-244.sslip.io (old links keep working)
 # sslip.io is a free DNS name that resolves to the IP written in it, so no domain is needed.
 # If the Elastic IP ever changes, replace the name in this file (both places).
 apiVersion: networking.k8s.io/v1

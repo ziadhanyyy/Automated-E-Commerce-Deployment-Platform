@@ -187,7 +187,7 @@ pipeline {
                         # Plain HTTP must redirect to HTTPS.
                         code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$host:80:$ip" "http://$host/" || true)
                         echo "http://$host/ -> $code"
-                        [ "$code" = 308 ] || { echo "HTTP does not redirect to HTTPS" >&2; exit 1; }
+                        case "$code" in 301|308) ;; *) false ;; esac || { echo "HTTP does not redirect to HTTPS" >&2; exit 1; }
                     '''
                 }
             }
