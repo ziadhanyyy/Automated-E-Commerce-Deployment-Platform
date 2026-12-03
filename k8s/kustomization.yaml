@@ -10,15 +10,15 @@ resources:
   - frontend.yaml
   - pdb.yaml
   - ingress.yaml
-# Replace DOCKERHUB_USER with your Docker Hub username.
+# Docker Hub images: youssefkhaled03/store-<service>.
 # Jenkins overrides newTag with the build number on every deploy.
 images:
   - name: store-backend
-    newName: DOCKERHUB_USER/store-backend
+    newName: youssefkhaled03/store-backend
     newTag: latest
   - name: store-catalog
-    newName: DOCKERHUB_USER/store-catalog
+    newName: youssefkhaled03/store-catalog
     newTag: latest
   - name: store-frontend
-    newName: DOCKERHUB_USER/store-frontend
+    newName: youssefkhaled03/store-frontend
     newTag: latest

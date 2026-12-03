@@ -14,7 +14,7 @@ To restore old backups after a rebuild you do NOT need the old passwords:
 the dump is loaded as root using the new secret.
 
 ## 2. Deploy / update manifests
-`k8s/apply.sh`  (needs images pushed to Docker Hub; set DOCKERHUB_USER in kustomization.yaml)
+`k8s/apply.sh`  (needs images pushed to Docker Hub)
 
 ## 3. Jenkins deploys (one-time setup)
 In Jenkins > Manage Jenkins > Credentials, add:
