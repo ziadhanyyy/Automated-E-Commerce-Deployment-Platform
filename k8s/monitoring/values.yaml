@@ -1,0 +1,73 @@
+# kube-prometheus-stack on single-node k3s (app server, 8 GB RAM): kept small.
+# Installed by k8s/monitoring/install.sh into the namespace "monitoring".
+
+alertmanager:
+  enabled: false
+
+# k3s runs these inside one process and doesn't expose them separately:
+# scraping them only produces "target down" noise.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    retentionSize: 3GB
+    scrapeInterval: 30s
+    # Pick up ServiceMonitors/PodMonitors/rules from every namespace (store included),
+    # not only the ones labelled with this Helm release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+      limits: {memory: 1200Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 4Gi}}
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 200Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 150Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 20m, memory: 24Mi}
+    limits: {memory: 64Mi}
+
+grafana:
+  # Not public: reach it with kubectl port-forward from tools (see README.md).
+  service:
+    type: ClusterIP
+  # Admin login comes from a Secret created by install.sh, never from this file.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  defaultDashboardsTimezone: utc
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 300Mi}
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL

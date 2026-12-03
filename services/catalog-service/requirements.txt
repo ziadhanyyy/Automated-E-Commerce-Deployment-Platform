@@ -5,3 +5,4 @@ PyJWT==2.15.1
 pydantic==2.14.4
 python-dotenv==1.0.1
 python-multipart==0.0.34
+prometheus-fastapi-instrumentator==8.1.0

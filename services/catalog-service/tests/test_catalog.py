@@ -18,3 +18,9 @@ def test_catalog_cors():
     })
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:4200"
+
+def test_metrics():
+    client.options("/health/live")  # make sure the app has served a request
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "http_requests_total" in response.text

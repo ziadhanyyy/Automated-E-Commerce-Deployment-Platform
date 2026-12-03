@@ -3,11 +3,14 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
+from prometheus_fastapi_instrumentator import Instrumentator
 from routers import admin, users, events, responses, search, tasks, checkout
 
 load_dotenv()
 
 app = FastAPI(title='EventPlanner API')
+# Prometheus metrics at /metrics (request rate, errors, latency); probes and /metrics itself not counted
+Instrumentator(excluded_handlers=['/health/.*', '/metrics']).instrument(app).expose(app, include_in_schema=False)
 Path(os.getenv('UPLOAD_DIR', '/app/uploads')).mkdir(parents=True, exist_ok=True)
 app.mount('/uploads', StaticFiles(directory=os.getenv('UPLOAD_DIR', '/app/uploads')), name='uploads')
 from fastapi.middleware.cors import CORSMiddleware

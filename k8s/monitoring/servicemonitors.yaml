@@ -1,0 +1,14 @@
+# Prometheus scrapes /metrics on the backend and catalog Services (port named "http").
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: store-services
+  namespace: store
+spec:
+  selector:
+    matchExpressions:
+      - {key: app, operator: In, values: [backend, catalog]}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
