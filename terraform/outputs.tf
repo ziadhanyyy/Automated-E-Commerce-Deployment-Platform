@@ -1,5 +1,5 @@
 output "app_public_ip" {
-  description = "Fixed public IP (Elastic IP) of app. The site is http://<this>/"
+  description = "Fixed public IP (Elastic IP) of app. The site is https://<this with dots as dashes>.sslip.io/"
   value       = data.aws_eip.app.public_ip
 }
 

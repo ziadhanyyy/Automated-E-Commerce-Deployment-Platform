@@ -29,9 +29,22 @@ In Jenkins > Manage Jenkins > Credentials, add:
 - `k3s-kubeconfig`: Secret file (the kubeconfig Ansible copied to `~/.kube/config` on tools)
 
 `DEPLOY` is on by default. Each build
-pushes `DOCKERHUB_USER/store-<service>:<build number>` (and `:latest`), runs
-`kubectl set image`, waits for the rollouts and checks the site returns HTTP 200.
+pushes `DOCKERHUB_USER/store-<service>:<build number>` (and `:latest`), applies `k8s/`
+with that tag, waits for the rollouts (rolls back if one fails) and smoke-tests the site.
 Run `k8s/apply.sh` once before the first Jenkins deploy so the Deployments exist.
+
+## HTTPS (Let's Encrypt, no domain needed)
+The site is **https://51-21-89-244.sslip.io**. sslip.io is a free public DNS name that
+resolves to the IP written inside it, which is enough for a real Let's Encrypt certificate.
+- `k8s/tls/install.sh` (once, after `k8s/apply.sh`): installs cert-manager and the
+  `letsencrypt-staging` / `letsencrypt-prod` issuers, then waits for the certificate.
+- The `frontend` ingress asks for the certificate (secret `store-tls`); cert-manager renews
+  it ~30 days before it expires. Check: `kubectl -n store get certificate`
+- Plain HTTP and the bare IP redirect (308) to the HTTPS name. Port 443 must be open in the
+  app security group (Terraform rule `https`).
+- If the Elastic IP changes, put the new name in `k8s/ingress.yaml`.
+- Let's Encrypt allows 5 identical certificates per week: when rehearsing destroy/rebuild many
+  times, switch the ingress annotation to `letsencrypt-staging` (browser warning, no limit).
 
 ## Zero-downtime updates
 Deployments use 2 replicas, RollingUpdate (maxUnavailable 0, maxSurge 1), readiness
