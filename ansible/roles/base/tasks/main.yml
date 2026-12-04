@@ -1,0 +1,67 @@
+- name: Update apt cache and upgrade packages
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    upgrade: dist
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [curl, ca-certificates, unattended-upgrades, jq]
+    state: present
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Check for swap file
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swapfile
+
+- name: Create swap file
+  ansible.builtin.command: fallocate -l {{ swap_size_mb }}M /swapfile
+  when: not swapfile.stat.exists
+
+- name: Secure swap file permissions
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+  when: swapfile.stat.exists or not ansible_check_mode
+
+- name: Format swap file
+  ansible.builtin.command: mkswap /swapfile
+  when: not swapfile.stat.exists
+
+- name: Enable swap now
+  ansible.builtin.command: swapon /swapfile
+  when: not swapfile.stat.exists
+
+- name: Enable swap at boot
+  ansible.posix.mount:
+    src: /swapfile
+    path: none
+    fstype: swap
+    opts: sw
+    state: present
+
+- name: Prefer RAM over swap
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "10"
+    sysctl_file: /etc/sysctl.d/90-swappiness.conf
+
+- name: Harden SSH (key login only, no root)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh

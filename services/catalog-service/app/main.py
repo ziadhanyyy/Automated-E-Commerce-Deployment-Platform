@@ -6,12 +6,15 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from mysql.connector import MySQLConnection
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from .auth import require_roles
 from .database import get_db
 from .schemas import CategoryCreate, PackageCreate, ServiceCreate
 
 app = FastAPI(title='EventPlanner Catalog Service', version='1.0.0')
+# Prometheus metrics at /metrics (request rate, errors, latency); probes and /metrics itself not counted
+Instrumentator(excluded_handlers=['/health/.*', '/metrics']).instrument(app).expose(app, include_in_schema=False)
 
 app.add_middleware(
     CORSMiddleware,

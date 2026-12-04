@@ -3,7 +3,8 @@ from typing import Annotated, Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, Header, HTTPException
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 
 load_dotenv()
 

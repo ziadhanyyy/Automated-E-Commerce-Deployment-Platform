@@ -1,0 +1,5 @@
+swap_size_mb: 2048
+# k3s release channel (stable = latest tested release)
+k3s_channel: stable
+# Where the kubeconfig is written on the tools server
+kubeconfig_dest: "{{ lookup('env', 'HOME') }}/.kube/config"

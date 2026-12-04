@@ -1,0 +1,13 @@
+# Keep the build context small: only source code goes into the image.
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+tests
+uploads
+.env
+.env.*
+Dockerfile
+.dockerignore
+*.md

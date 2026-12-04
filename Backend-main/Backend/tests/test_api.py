@@ -77,4 +77,8 @@ def test_signup_model_defaults():
     model_vendor = SignupModel(**data, role="vendor")
     assert model_vendor.role == "vendor"
 
-
+def test_metrics():
+    client.get("/")  # one counted request
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "http_requests_total" in response.text

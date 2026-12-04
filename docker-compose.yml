@@ -21,6 +21,7 @@ services:
   backend:
     build:
       context: ./Backend-main/Backend
+    image: store-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       DB_HOST: mysql
@@ -40,7 +41,7 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
     volumes:
-      - ./uploads:/app/uploads
+      - uploads:/app/uploads
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -55,6 +56,7 @@ services:
   frontend:
     build:
       context: ./Frontend-main/Frontend
+    image: store-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-4200}:8080"
@@ -72,6 +74,7 @@ services:
   catalog:
     build:
       context: ./services/catalog-service
+    image: store-catalog:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       DB_HOST: mysql
@@ -83,7 +86,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200,http://localhost:8080}
       UPLOAD_DIR: /app/uploads
     volumes:
-      - ./uploads:/app/uploads
+      - uploads:/app/uploads
     ports:
       - "${CATALOG_PORT:-8011}:8010"
     depends_on:
@@ -97,3 +100,4 @@ services:
 
 volumes:
   mysql_data:
+  uploads:
