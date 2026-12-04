@@ -169,6 +169,7 @@ Security headers: HSTS, X-Frame-Options DENY, nosniff, referrer policy.
 | 18 | HTTPS smoke test failed while the site worked | Expected 308, Traefik answers 301 (both permanent) | Accept 301 or 308 |
 | 19 | Rebuilding the server needed many manual steps (and a new Jenkins credential) | New cluster = new certificates | `scripts/rebuild-app.sh` + `scripts/jenkins-update-kubeconfig.sh` |
 | 20 | A second deployment approach (Docker Compose playbook) was pushed to `main` | Parallel work without a shared plan | Reviewed: kept on `main` for reference, not used (downtime on each deploy, hardcoded passwords) |
+| 21 | Grafana page kept loading through the SSH tunnel | Nothing listened on port 3000 on tools: the `kubectl port-forward` was not running, so the tunnel accepted the connection but never answered | Run the port-forward (always-on option: a systemd service, see `k8s/monitoring/README.md`) |
 
 ---
 
