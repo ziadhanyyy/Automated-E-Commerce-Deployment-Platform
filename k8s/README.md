@@ -56,3 +56,13 @@ receives traffic only after it is ready; Jenkins rolls back automatically if it 
 - Restore:  `scripts/db-restore.sh latest`
 - Daily at 02:00 UTC (crontab -e on tools):
   `0 2 * * * cd $HOME/work/Automated-E-Commerce-Deployment-Platform && scripts/db-backup.sh >> $HOME/backups/backup.log 2>&1`
+
+## Rebuild app from scratch (Stage 8 rehearsal / disaster recovery)
+1. tools: `scripts/db-backup.sh` (fresh backup in ~/backups)
+2. PC (WSL), in `terraform/`: `terraform destroy`, then `terraform apply`; note `app_private_ip`
+   (the Elastic IP in `terraform/eip` is not touched, so the public IP and HTTPS name stay)
+3. tools, repo root: `scripts/rebuild-app.sh <app_private_ip>`
+   Ansible, secrets, store, restore of the newest backup, HTTPS, monitoring and the Jenkins
+   credential `k3s-kubeconfig`, in one go. Safe to rerun after fixing a failed step.
+4. Push any commit to `deploy` (or Build Now): the pipeline deploys to the new server.
+5. Commit the updated `ansible/inventory.ini` (new private IP).
