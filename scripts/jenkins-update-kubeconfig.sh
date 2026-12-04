@@ -17,6 +17,7 @@ for i in $(seq 1 60); do
   [ "$i" = 1 ] && echo "Waiting for the running Jenkins build to finish..."
   sleep 10
 done
+[ "$busy" = 0 ] || { echo "A Jenkins build is still running after 10 min; not restarting. Run again later." >&2; exit 1; }
 
 docker exec "$C" mkdir -p $JH/init.groovy.d
 docker cp "$KUBECONFIG_FILE" "$C":$JH/k3s-kubeconfig.new
