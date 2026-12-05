@@ -53,11 +53,13 @@ receives traffic only after it is ready; Jenkins rolls back automatically if it 
 
 ## Autoscaling (HPA) & startup ordering (`initContainers`)
 - **HorizontalPodAutoscalers** (`k8s/hpa.yaml`): `backend`, `catalog`, and `frontend` scale
-  between 2 and 5 replicas at 70% average CPU utilization (`autoscaling/v2`).
+  between 2 and 4 replicas (fits the 2-vCPU node) at 70% average CPU utilization (`autoscaling/v2`).
   Verify with: `kubectl -n store get hpa`
 - **Startup ordering (`initContainers`)**: `backend` and `catalog` wait for `mysql:3306`
-  (`wait-for-mysql`), and `frontend` waits for `backend:8000` and `catalog:8010`
-  (`wait-for-apis`) before starting their main containers.
+  (`wait-for-mysql`) before starting. The frontend deliberately does not wait for the APIs:
+  if the backend is down, the site still loads and only API calls fail.
+- The Deployments have no `replicas` field: the HPA owns the count, so Jenkins deploys
+  don't reset it. Watch scaling: `kubectl -n store get hpa -w`
 
 ## Backups (stored on tools in ~/backups, survive destroying app)
 - Back up:  `scripts/db-backup.sh`
