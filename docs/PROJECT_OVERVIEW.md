@@ -113,7 +113,7 @@ docs/                        this file
 Builds never run in parallel; the last 20 are kept. Untick `DEPLOY` to build and test only.
 
 ### 4.2 Zero-downtime updates
-2 replicas per service, RollingUpdate with `maxUnavailable: 0`, readiness probes on
+2–4 replicas per service (HorizontalPodAutoscaler on CPU), startup probes, MySQL-first start order, CPU and memory limits, RollingUpdate with `maxUnavailable: 0`, readiness probes on
 `/health/ready` (backend also checks the database), a 10 s preStop pause and PodDisruptionBudgets.
 A new version gets traffic only once it is ready.
 
@@ -170,6 +170,7 @@ Security headers: HSTS, X-Frame-Options DENY, nosniff, referrer policy.
 | 19 | Rebuilding the server needed many manual steps (and a new Jenkins credential) | New cluster = new certificates | `scripts/rebuild-app.sh` + `scripts/jenkins-update-kubeconfig.sh` |
 | 20 | A second deployment approach (Docker Compose playbook) was pushed to `main` | Parallel work without a shared plan | Reviewed: kept on `main` for reference, not used (downtime on each deploy, hardcoded passwords) |
 | 21 | Grafana page kept loading through the SSH tunnel | Nothing listened on port 3000 on tools: the `kubectl port-forward` was not running, so the tunnel accepted the connection but never answered | Run the port-forward (always-on option: a systemd service, see `k8s/monitoring/README.md`) |
+| 22 | Teammate's autoscaling (HPA) change would have reset every service to 1 replica on deploy, and could not fit 5 replicas per service on the node | `kubectl apply` deletes a field removed from the manifest (`replicas`), and 2 vCPU cannot hold 15 pods plus rolling-update surge | Removed `replicas` from the stored last-applied config before deploying, max 4 replicas, frontend no longer waits for the APIs |
 
 ---
 
