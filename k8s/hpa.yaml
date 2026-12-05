@@ -1,3 +1,6 @@
+# Autoscaling on CPU. Deployments have no "replicas" field, so Jenkins deploys never reset
+# the count chosen here. Max 4 each: with 2 vCPU on the node, 4+4+4 pods plus the extra pod of a
+# rolling update still fit the CPU requests. Needs metrics-server (bundled with k3s).
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -10,7 +13,7 @@ spec:
     kind: Deployment
     name: backend
   minReplicas: 2
-  maxReplicas: 5
+  maxReplicas: 4
   metrics:
     - type: Resource
       resource:
@@ -31,7 +34,7 @@ spec:
     kind: Deployment
     name: catalog
   minReplicas: 2
-  maxReplicas: 5
+  maxReplicas: 4
   metrics:
     - type: Resource
       resource:
@@ -52,7 +55,7 @@ spec:
     kind: Deployment
     name: frontend
   minReplicas: 2
-  maxReplicas: 5
+  maxReplicas: 4
   metrics:
     - type: Resource
       resource:
