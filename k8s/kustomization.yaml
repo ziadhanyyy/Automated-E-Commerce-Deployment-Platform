@@ -9,6 +9,7 @@ resources:
   - catalog.yaml
   - frontend.yaml
   - pdb.yaml
+  - hpa.yaml
   - ingress.yaml
 # Docker Hub images: youssefkhaled03/store-<service>.
 # Jenkins overrides newTag with the build number on every deploy.

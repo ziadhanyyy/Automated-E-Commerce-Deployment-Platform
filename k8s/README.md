@@ -51,6 +51,14 @@ Deployments use 2 replicas, RollingUpdate (maxUnavailable 0, maxSurge 1), readin
 probes on /health/ready, a 10 s preStop pause and PodDisruptionBudgets. A new version
 receives traffic only after it is ready; Jenkins rolls back automatically if it never is.
 
+## Autoscaling (HPA) & startup ordering (`initContainers`)
+- **HorizontalPodAutoscalers** (`k8s/hpa.yaml`): `backend`, `catalog`, and `frontend` scale
+  between 2 and 5 replicas at 70% average CPU utilization (`autoscaling/v2`).
+  Verify with: `kubectl -n store get hpa`
+- **Startup ordering (`initContainers`)**: `backend` and `catalog` wait for `mysql:3306`
+  (`wait-for-mysql`), and `frontend` waits for `backend:8000` and `catalog:8010`
+  (`wait-for-apis`) before starting their main containers.
+
 ## Backups (stored on tools in ~/backups, survive destroying app)
 - Back up:  `scripts/db-backup.sh`
 - Restore:  `scripts/db-restore.sh latest`
