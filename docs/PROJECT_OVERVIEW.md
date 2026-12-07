@@ -187,9 +187,10 @@ Typical build: about 1.5-3 minutes. `main` is kept in sync with `deploy` by merg
 Jenkins runs in Docker on the tools host and uses that host's Docker Engine. The Jenkins
 container/agent must have the Docker CLI and Compose plugin installed, mount
 `/var/run/docker.sock` at the same path, and have permission to access the socket. The
-pipeline uses this Unix socket and clears inherited Docker TLS certificate settings; do not
-configure it to use `/certs/client` for this setup. Access to the socket grants Jenkins
-near-root control of the tools host, so restrict Jenkins access accordingly.
+pipeline selects Docker's `default` context, uses this Unix socket, and clears inherited
+Docker TLS certificate settings; do not configure it to use `/certs/client` for this setup.
+Access to the socket grants Jenkins near-root control of the tools host, so restrict Jenkins
+access accordingly.
 
 ### 5.2 Zero-downtime updates
 RollingUpdate with `maxUnavailable: 0` and `maxSurge: 1`: a new pod must pass its readiness
