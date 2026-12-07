@@ -18,10 +18,6 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'store'
         IMAGE_TAG = "${env.BUILD_NUMBER}"
         SERVICES = 'backend catalog frontend'
-        // Use the local Engine's Unix socket, not an inherited Docker-in-Docker context.
-        DOCKER_CONTEXT = 'default'
-        DOCKER_TLS_VERIFY = ''
-        DOCKER_CERT_PATH = ''
     }
 
     stages {
@@ -29,8 +25,8 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    echo "Docker context: $(docker context show)"
-                    docker info --format 'Docker Engine {{.ServerVersion}} is reachable'
+                    echo "Docker endpoint: unix:///var/run/docker.sock"
+                    sh scripts/jenkins-docker.sh info --format 'Docker Engine {{.ServerVersion}} is reachable'
                 '''
             }
         }
@@ -39,7 +35,7 @@ pipeline {
             steps {
                 // The Dockerfile runs npm ci and the production Angular build,
                 // so the frontend is built once, inside the image that ships.
-                sh 'docker compose build frontend'
+                sh 'sh scripts/jenkins-docker.sh compose build frontend'
             }
         }
 
@@ -75,25 +71,25 @@ pipeline {
                 sh '''
                     set -e
                     c="dbinit-$BUILD_TAG"
-                    docker rm -f "$c" >/dev/null 2>&1 || true
-                    docker create --name "$c" -e MYSQL_ROOT_PASSWORD=ci-only-throwaway \
+                    sh scripts/jenkins-docker.sh rm -f "$c" >/dev/null 2>&1 || true
+                    sh scripts/jenkins-docker.sh create --name "$c" -e MYSQL_ROOT_PASSWORD=ci-only-throwaway \
                         -e MYSQL_DATABASE=event_planner mysql:8.4 >/dev/null
-                    docker cp database/init/. "$c":/docker-entrypoint-initdb.d/
-                    docker start "$c" >/dev/null
+                    sh scripts/jenkins-docker.sh cp database/init/. "$c":/docker-entrypoint-initdb.d/
+                    sh scripts/jenkins-docker.sh start "$c" >/dev/null
 
                     for i in $(seq 1 90); do
-                        docker logs "$c" 2>&1 | grep -q "MySQL init process done" && break
-                        if [ "$(docker inspect -f '{{.State.Running}}' "$c")" != true ]; then
-                            docker logs "$c" 2>&1 | grep -E "running /docker|ERROR" >&2
+                        sh scripts/jenkins-docker.sh logs "$c" 2>&1 | grep -q "MySQL init process done" && break
+                        if [ "$(sh scripts/jenkins-docker.sh inspect -f '{{.State.Running}}' "$c")" != true ]; then
+                            sh scripts/jenkins-docker.sh logs "$c" 2>&1 | grep -E "running /docker|ERROR" >&2
                             echo "database/init failed." >&2
                             exit 1
                         fi
                         sleep 2
                     done
-                    until docker exec "$c" mysqladmin ping -uroot -pci-only-throwaway --silent 2>/dev/null; do sleep 1; done
+                    until sh scripts/jenkins-docker.sh exec "$c" mysqladmin ping -uroot -pci-only-throwaway --silent 2>/dev/null; do sleep 1; done
 
                     grep -ohiE "CREATE TABLE IF NOT EXISTS [a-z_]+" database/init/*.sql | awk '{print $6}' | sort -u > expected.txt
-                    docker exec "$c" mysql -uroot -pci-only-throwaway -N -e "SHOW TABLES" event_planner 2>/dev/null | sort > actual.txt
+                    sh scripts/jenkins-docker.sh exec "$c" mysql -uroot -pci-only-throwaway -N -e "SHOW TABLES" event_planner 2>/dev/null | sort > actual.txt
                     missing=$(comm -23 expected.txt actual.txt)
                     if [ -n "$missing" ]; then
                         echo "Tables missing after database/init: $missing" >&2
@@ -103,13 +99,13 @@ pipeline {
                 '''
             }
             post {
-                always { sh 'docker rm -f "dbinit-$BUILD_TAG" >/dev/null 2>&1 || true; rm -f expected.txt actual.txt' }
+                always { sh 'sh scripts/jenkins-docker.sh rm -f "dbinit-$BUILD_TAG" >/dev/null 2>&1 || true; rm -f expected.txt actual.txt' }
             }
         }
 
         stage('Build Docker images') {
             steps {
-                sh 'docker compose build backend catalog'
+                sh 'sh scripts/jenkins-docker.sh compose build backend catalog'
             }
         }
 
@@ -121,18 +117,18 @@ pipeline {
                                                   passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     sh '''
                         set -e
-                        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+                        echo "$DOCKERHUB_TOKEN" | sh scripts/jenkins-docker.sh login -u "$DOCKERHUB_USER" --password-stdin
                         for s in $SERVICES; do
                             for t in "$IMAGE_TAG" latest; do
-                                docker tag "store-$s:$IMAGE_TAG" "$DOCKERHUB_USER/store-$s:$t"
-                                docker push "$DOCKERHUB_USER/store-$s:$t"
+                                sh scripts/jenkins-docker.sh tag "store-$s:$IMAGE_TAG" "$DOCKERHUB_USER/store-$s:$t"
+                                sh scripts/jenkins-docker.sh push "$DOCKERHUB_USER/store-$s:$t"
                             done
                         done
                     '''
                 }
             }
             post {
-                always { sh 'docker logout || true' }
+                always { sh 'sh scripts/jenkins-docker.sh logout || true' }
             }
         }
 
