@@ -23,6 +23,16 @@ export class LoginSignupComponent {
   loginPassword = "";
   
   isLogin = false;
+  isPasswordVisible = false;
+  isLoginPasswordVisible = false;
+
+  togglePasswordVisibility(): void {
+    this.isPasswordVisible = !this.isPasswordVisible;
+  }
+
+  toggleLoginPasswordVisibility(): void {
+    this.isLoginPasswordVisible = !this.isLoginPasswordVisible;
+  }
 
   constructor(
     private auth: AuthService,
@@ -57,10 +67,10 @@ export class LoginSignupComponent {
       password: this.password,
       phone_number: this.phone_number
     }).subscribe({ 
-      next: (res) => {
+      next: (res: any) => {
         this.router.navigate(['/services']);
       }, 
-      error: (err) => {
+      error: (err: any) => {
         console.error('Signup error:', err);
         alert('Signup failed: ' + (err.error?.detail || err.message || 'Unknown error'));
       }
@@ -74,10 +84,10 @@ export class LoginSignupComponent {
     }
 
     this.auth.login({ email: this.loginEmail, password: this.loginPassword }).subscribe({ 
-      next: (res) => {
+      next: (res: any) => {
         this.router.navigate([this.auth.hasRole(['admin']) ? '/admin/dashboard' : '/services']);
       }, 
-      error: (err) => {
+      error: (err: any) => {
         console.error('Login error:', err);
         alert('Login failed: ' + (err.error?.detail || err.message || 'Invalid credentials'));
       }

@@ -14,7 +14,12 @@
         <input type="text" placeholder="User name" [(ngModel)]="name" name="name" required />
         <input type="email" placeholder="Email" [(ngModel)]="email" name="email" required />
         <input type="tel" placeholder="Phone Number" [(ngModel)]="phone_number" name="phone_number" required />
-        <input type="password" placeholder="Password" [(ngModel)]="password" name="password" required />
+        <div class="password-wrapper">
+          <input [type]="isPasswordVisible ? 'text' : 'password'" placeholder="Password" [(ngModel)]="password" name="password" required />
+          <button type="button" class="toggle-password" (click)="togglePasswordVisibility()">
+            {{ isPasswordVisible ? '🙈' : '👁️' }}
+          </button>
+        </div>
         <button type="submit">Sign up</button>
       </form>
     </div>
@@ -23,7 +28,12 @@
       <form (ngSubmit)="login()" #loginForm="ngForm">
         <label aria-hidden="true">Login</label>
         <input type="email" placeholder="Email" [(ngModel)]="loginEmail" name="emailLogin" required />
-        <input type="password" placeholder="Password" [(ngModel)]="loginPassword" name="passwordLogin" required />
+        <div class="password-wrapper">
+          <input [type]="isLoginPasswordVisible ? 'text' : 'password'" placeholder="Password" [(ngModel)]="loginPassword" name="passwordLogin" required />
+          <button type="button" class="toggle-password" (click)="toggleLoginPasswordVisibility()">
+            {{ isLoginPasswordVisible ? '🙈' : '👁️' }}
+          </button>
+        </div>
         <button type="submit">Login</button>
       </form>
     </div>
