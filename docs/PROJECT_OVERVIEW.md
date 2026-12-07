@@ -184,13 +184,13 @@ Pod count: 7 normally (2+2+2+MySQL), up to 13 under load, +1 per service during 
 Builds never run in parallel; the last 20 are kept. Untick `DEPLOY` to build and test only.
 Typical build: about 1.5-3 minutes. `main` is kept in sync with `deploy` by merging.
 
-Jenkins runs in Docker on the tools host and uses that host's Docker Engine. The Jenkins
-container/agent must have the Docker CLI and Compose plugin installed, mount
-`/var/run/docker.sock` at the same path, and have permission to access the socket. The
-pipeline selects Docker's `default` context, uses this Unix socket, and clears inherited
-Docker TLS certificate settings; do not configure it to use `/certs/client` for this setup.
-Access to the socket grants Jenkins near-root control of the tools host, so restrict Jenkins
-access accordingly.
+Jenkins runs in Docker on the tools host and uses that host's Docker Engine through the
+`docker` helper on the private `jenkins` network (`tcp://docker:2375`), which proxies the
+host's `/var/run/docker.sock`. The Jenkins container/agent needs the Docker CLI and Compose
+plugin. The pipeline's `scripts/jenkins-docker.sh` wrapper clears inherited Docker
+context/TLS settings and selects this endpoint; do not configure it to use `/certs/client`.
+Keep port 2375 private to the Jenkins network: access to this Docker API grants near-root
+control of the tools host.
 
 ### 5.2 Zero-downtime updates
 RollingUpdate with `maxUnavailable: 0` and `maxSurge: 1`: a new pod must pass its readiness
