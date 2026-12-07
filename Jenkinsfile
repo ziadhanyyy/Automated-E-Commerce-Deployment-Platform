@@ -18,6 +18,11 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'store'
         IMAGE_TAG = "${env.BUILD_NUMBER}"
         SERVICES = 'backend catalog frontend'
+        // Jenkins shares the tools host's Docker Engine through its mounted Unix socket.
+        // Override any stale Docker-in-Docker TLS settings inherited by the agent.
+        DOCKER_HOST = 'unix:///var/run/docker.sock'
+        DOCKER_TLS_VERIFY = ''
+        DOCKER_CERT_PATH = ''
     }
 
     stages {
