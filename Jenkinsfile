@@ -18,9 +18,23 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'store'
         IMAGE_TAG = "${env.BUILD_NUMBER}"
         SERVICES = 'backend catalog frontend'
+        // Use the local Engine's Unix socket, not an inherited Docker-in-Docker context.
+        DOCKER_CONTEXT = 'default'
+        DOCKER_TLS_VERIFY = ''
+        DOCKER_CERT_PATH = ''
     }
 
     stages {
+        stage('Check Docker engine') {
+            steps {
+                sh '''
+                    set -e
+                    echo "Docker context: $(docker context show)"
+                    docker info --format 'Docker Engine {{.ServerVersion}} is reachable'
+                '''
+            }
+        }
+
         stage('Build frontend') {
             steps {
                 // The Dockerfile runs npm ci and the production Angular build,
