@@ -25,7 +25,6 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    echo "Docker endpoint: unix:///var/run/docker.sock"
                     sh scripts/jenkins-docker.sh info --format 'Docker Engine {{.ServerVersion}} is reachable'
                 '''
             }
